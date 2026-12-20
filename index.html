@@ -18,21 +18,19 @@
 </header>
 <main>
   <div class="col">
-    <section class="card" aria-labelledby="h-timer">
+    <section class="card o1" aria-labelledby="h-timer">
       <h2 id="h-timer">タイマー</h2>
       <p class="note">敵をタップしたらスタート、報酬画面のOKを押したら記録。</p>
       <div class="clock" id="clock" role="timer">0:00.0</div>
       <div class="clock-sub"><span id="lap-name"></span><span id="lap-clock"></span></div>
-      <div class="big-buttons">
-        <button type="button" id="toggle" class="primary">スタート</button>
-        <button type="button" id="lap">1連勝を記録</button>
-      </div>
+      <button type="button" id="main" class="primary"></button>
       <div class="small-buttons">
+        <button type="button" id="sub"></button>
         <button type="button" id="undo">1つ取り消す</button>
-        <button type="button" id="reset">タイマーを0に戻す</button>
+        <button type="button" id="reset">0に戻す</button>
       </div>
       <label class="check"><input type="checkbox" id="auto-pause">記録したら一時停止する</label>
-      <div class="scroll" id="laps-wrap" hidden>
+      <div class="scroll laps" id="laps-wrap" hidden>
         <table>
           <thead><tr><th scope="col">連勝</th><th scope="col">ラップ</th><th scope="col">合計</th></tr></thead>
           <tbody id="laps"></tbody>
@@ -40,22 +38,7 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="h-manual">
-      <h2 id="h-manual">手で入力</h2>
-      <form id="manual" novalidate>
-        <div class="fields">
-          <span class="field"><select id="m-select" aria-label="連勝数"></select></span>
-          <span class="field" id="m-free-wrap" hidden><input id="m-free" type="number" inputmode="numeric" min="1" max="200" step="1" aria-label="連勝数を自由入力">連勝</span>
-          <span class="field"><input id="m-min" type="number" inputmode="decimal" min="0" step="any" aria-label="合計時間の分">分</span>
-          <span class="field"><input id="m-sec" type="number" inputmode="decimal" min="0" step="any" aria-label="合計時間の秒">秒</span>
-          <button type="submit" class="primary">追加</button>
-        </div>
-        <p class="note">時間は1連勝目からの合計。</p>
-        <p class="error" id="m-error" role="alert"></p>
-      </form>
-    </section>
-
-    <section class="card" aria-labelledby="h-records">
+    <section class="card o3" aria-labelledby="h-records">
       <div class="card-head"><h2 id="h-records">記録</h2><button type="button" id="clear" class="danger">全部消す</button></div>
       <p class="note" id="records-empty">まだ記録がありません。</p>
       <div class="scroll" id="records-wrap" hidden>
@@ -65,11 +48,25 @@
         </table>
       </div>
       <p class="note" id="records-note" hidden>同じ連勝数の記録は平均して使います。</p>
+      <details>
+        <summary>手で追加</summary>
+        <form id="manual" novalidate>
+          <div class="fields">
+            <span class="field"><select id="m-select" aria-label="連勝数"></select></span>
+            <span class="field" id="m-free-wrap" hidden><input id="m-free" type="number" inputmode="numeric" min="1" max="200" step="1" aria-label="連勝数を自由入力">連勝</span>
+            <span class="field"><input id="m-min" type="number" inputmode="decimal" min="0" step="any" aria-label="合計時間の分">分</span>
+            <span class="field"><input id="m-sec" type="number" inputmode="decimal" min="0" step="any" aria-label="合計時間の秒">秒</span>
+            <button type="submit" class="primary">追加</button>
+          </div>
+          <p class="note">時間は1連勝目からの合計。</p>
+          <p class="error" id="m-error" role="alert"></p>
+        </form>
+      </details>
     </section>
   </div>
 
   <div class="col">
-    <section class="card" aria-labelledby="h-result">
+    <section class="card o2" aria-labelledby="h-result">
       <h2 id="h-result">一番効率のいいリセット</h2>
       <div class="metrics" id="metrics" role="group" aria-label="比べるクッキー"></div>
       <div class="fields weights" id="weights" hidden>
@@ -79,7 +76,7 @@
       </div>
       <p class="hero" id="hero"></p>
       <ul class="findings" id="findings"></ul>
-      <label class="field reset-sec">リセットにかかる時間<input type="number" id="reset-sec" inputmode="decimal" min="0" step="any">秒</label>
+      <label class="field reset-sec" id="reset-sec-wrap">リセットにかかる時間<input type="number" id="reset-sec" inputmode="decimal" min="0" step="any">秒</label>
     </section>
 
     <section class="card" id="chart-card" aria-labelledby="h-chart" hidden>
@@ -107,13 +104,13 @@
       <p class="note" id="table-note">「推定」は、前後の記録から補った時間。</p>
     </section>
 
-    <section class="card" aria-labelledby="h-rates">
-      <h2 id="h-rates">1戦あたりの排出確率</h2>
+    <details class="card">
+      <summary>1戦あたりの排出確率</summary>
       <table>
         <thead><tr><th scope="col">連勝目</th><th scope="col">銅</th><th scope="col">銀</th><th scope="col">金</th></tr></thead>
         <tbody id="rates"></tbody>
       </table>
-    </section>
+    </details>
   </div>
 </main>
 <footer>非公式のファンツールです。記録はこのブラウザの中にだけ保存されます。</footer>

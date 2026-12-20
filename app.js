@@ -74,11 +74,12 @@ function renderTimer() {
   const next = t.laps.length + 1;
   const ms = elapsed();
   const atLap = !t.running && ms === lastLapMs();
-  $('toggle').textContent = t.running ? '一時停止' : ms === 0 ? 'スタート' : atLap ? `${next}連勝目をスタート` : '再開';
-  $('toggle').classList.toggle('primary', !t.running);
-  $('lap').classList.toggle('primary', t.running);
-  $('lap').textContent = `${next}連勝を記録`;
-  $('lap').disabled = atLap || next > MAX_STREAK;
+  // 大きいボタンは、いつも「次にすること」。記録を忘れて止めたときのために、小さいボタンで反対側もできる
+  const recordText = `${next}連勝を記録`;
+  $('main').textContent = t.running ? recordText : ms === 0 ? 'スタート' : atLap ? `${next}連勝目をスタート` : '再開';
+  $('main').disabled = next > MAX_STREAK && (t.running || atLap);
+  $('sub').textContent = t.running || atLap ? '一時停止' : recordText;
+  $('sub').disabled = !t.running && (atLap || next > MAX_STREAK);
   $('undo').disabled = t.laps.length === 0;
   $('reset').disabled = !t.running && ms === 0;
   $('lap-name').textContent = `${next}連勝目`;
@@ -89,12 +90,12 @@ function renderTimer() {
   tick();
 }
 
-$('toggle').onclick = () => {
+function toggleTimer() {
   const t = state.timer;
   if (t.running) { t.base = elapsed(); t.running = false; } else { t.startedAt = Date.now(); t.running = true; }
   save(); renderTimer();
-};
-$('lap').onclick = () => {
+}
+function recordLap() {
   const t = state.timer;
   const ms = elapsed();
   if (ms <= lastLapMs()) return;
@@ -105,7 +106,17 @@ $('lap').onclick = () => {
   if (stopped) { t.base = ms; t.running = false; }
   state.records.push({ id, n, sec: ms / 1000 });
   save(); renderTimer(); renderData();
+}
+// 押すと役割が変わるボタンなので、2度押しで次の操作まで進まないようにする
+let pressedAt = 0;
+const once = (fn) => () => {
+  const now = Date.now();
+  if (Math.abs(now - pressedAt) < 500) return;
+  pressedAt = now;
+  fn();
 };
+$('main').onclick = once(() => (state.timer.running ? recordLap() : toggleTimer()));
+$('sub').onclick = once(() => (state.timer.running ? toggleTimer() : recordLap()));
 $('undo').onclick = () => {
   const t = state.timer;
   const lap = t.laps.pop();
@@ -126,18 +137,21 @@ $('m-select').innerHTML = '<option value="free">自由入力</option>'
 $('m-select').value = '1';
 const syncFree = () => { $('m-free-wrap').hidden = $('m-select').value !== 'free'; };
 $('m-select').onchange = () => { syncFree(); if ($('m-select').value === 'free') $('m-free').focus(); };
+/** 入力欄から { n, sec } を読む。直せない値なら { error } */
+function readInputs(nInput, minInput, secInput) {
+  const n = Number(nInput.value);
+  const min = Number(minInput.value);
+  const s = Number(secInput.value);
+  const sec = min * 60 + s;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_STREAK) return { error: `連勝数は1〜${MAX_STREAK}の整数で入力してください。` };
+  if (minInput.validity.badInput || secInput.validity.badInput || min < 0 || s < 0 || !(sec > 0)) return { error: '時間を入力してください。' };
+  return { n, sec };
+}
 $('manual').onsubmit = (e) => {
   e.preventDefault();
   const free = $('m-select').value === 'free';
-  const n = Number(free ? $('m-free').value : $('m-select').value);
-  const bad = $('m-min').validity.badInput || $('m-sec').validity.badInput;
-  const min = Number($('m-min').value);
-  const s = Number($('m-sec').value);
-  const sec = min * 60 + s;
-  let error = '';
-  if (!Number.isInteger(n) || n < 1 || n > MAX_STREAK) error = `連勝数は1〜${MAX_STREAK}の整数で入力してください。`;
-  else if (bad || min < 0 || s < 0 || !(sec > 0)) error = '時間を入力してください。';
-  $('m-error').textContent = error;
+  const { n, sec, error } = readInputs($(free ? 'm-free' : 'm-select'), $('m-min'), $('m-sec'));
+  $('m-error').textContent = error || '';
   if (error) return;
   state.records.push({ id: newId(), n, sec });
   $(free ? 'm-free' : 'm-select').value = String(Math.min(MAX_STREAK, n + 1));
@@ -149,22 +163,62 @@ $('manual').onsubmit = (e) => {
 
 // ---- 記録 ----
 
+let editing = null; // { id, n, min, sec }。入力途中で描き直しても消えないように持っておく
+
+function editRow(r) {
+  const tr = document.createElement('tr');
+  tr.className = 'edit';
+  tr.innerHTML = `<td colspan="3"><form novalidate><div class="fields">
+    <label class="field"><input type="number" data-e="n" inputmode="numeric" min="1" max="${MAX_STREAK}" step="1">連勝</label>
+    <label class="field"><input type="number" data-e="min" inputmode="decimal" min="0" step="any">分</label>
+    <label class="field"><input type="number" data-e="sec" inputmode="decimal" min="0" step="any">秒</label>
+    <button type="submit" class="primary small">保存</button><button type="button" class="small">やめる</button>
+    </div><p class="error" role="alert"></p></form></td>`;
+  const inputs = [...tr.querySelectorAll('input')];
+  for (const input of inputs) {
+    input.value = editing[input.dataset.e];
+    input.oninput = () => { editing[input.dataset.e] = input.value; };
+  }
+  const close = () => { editing = null; renderData(); };
+  tr.querySelector('button[type=button]').onclick = close;
+  tr.onkeydown = (e) => { if (e.key === 'Escape') close(); };
+  tr.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    const { n, sec, error } = readInputs(...inputs);
+    tr.querySelector('.error').textContent = error || '';
+    if (error) return;
+    r.n = n;
+    r.sec = sec;
+    save(); close();
+  };
+  return tr;
+}
+
+function recordRow(r) {
+  const time = clock(r.sec * 1000);
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${r.n}連勝</td><td>${time}</td><td class="actions"><button type="button" class="small" aria-label="${r.n}連勝 ${time} を編集">編集</button><button type="button" class="danger" aria-label="${r.n}連勝 ${time} を消す">消す</button></td>`;
+  const [edit, remove] = tr.querySelectorAll('button');
+  edit.onclick = () => {
+    const tenths = Math.round(r.sec * 10);
+    editing = { id: r.id, n: r.n, min: Math.floor(tenths / 600), sec: (tenths % 600) / 10 };
+    renderRecords();
+    $('records').querySelector('[data-e=min]').focus();
+  };
+  remove.onclick = () => {
+    state.records = state.records.filter((x) => x !== r);
+    save(); renderData();
+  };
+  return tr;
+}
+
 function renderRecords() {
   const list = [...state.records].sort((a, b) => a.n - b.n);
   $('records-empty').hidden = list.length > 0;
   $('records-wrap').hidden = list.length === 0;
   $('clear').hidden = list.length === 0;
   $('records-note').hidden = new Set(list.map((r) => r.n)).size === list.length;
-  $('records').replaceChildren(...list.map((r) => {
-    const time = clock(r.sec * 1000);
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r.n}連勝</td><td>${time}</td><td><button type="button" class="danger" aria-label="${r.n}連勝 ${time} を消す">消す</button></td>`;
-    tr.querySelector('button').onclick = () => {
-      state.records = state.records.filter((x) => x !== r);
-      save(); renderData();
-    };
-    return tr;
-  }));
+  $('records').replaceChildren(...list.map((r) => (editing?.id === r.id ? editRow(r) : recordRow(r))));
 }
 $('clear').onclick = () => {
   if (!confirm('記録を全部消しますか？')) return;
@@ -226,7 +280,9 @@ function renderResult() {
   const best = bestMeasured(rows);
   const ok = !!best && best.scorePerHour > 0;
 
-  $('weights').hidden = !weighted;
+  $('metrics').hidden = rows.length === 0;
+  $('reset-sec-wrap').hidden = rows.length === 0;
+  $('weights').hidden = !weighted || rows.length === 0;
   $('hero').innerHTML = ok
     ? `<b>${best.n}連勝</b>でリセット<span>1時間あたり${weighted ? '' : NAMES[m]} ${num(best.scorePerHour)}${unit}</span>`
     : `<span>${rows.length ? '点数を入力すると結果が出ます。' : '周回の時間を記録すると結果が出ます。'}</span>`;
