@@ -1,7 +1,6 @@
 import { COOKIES, MAX_STREAK, STAGES, bestRow, buildRows, nextWinLimit } from './logic.js';
 
 const KEY = 'legend-adventure-timer';
-const SELECT_MAX = 30;
 const NAMES = { bronze: '銅', silver: '銀', gold: '金', weighted: '重み付き' };
 const $ = (id) => document.getElementById(id);
 
@@ -122,8 +121,9 @@ setInterval(() => { if (state.timer.running) tick(); }, 100);
 
 // ---- 手入力 ----
 
-$('m-select').innerHTML = Array.from({ length: SELECT_MAX }, (_, i) => `<option value="${i + 1}">${i + 1}連勝</option>`).join('')
-  + '<option value="free">自由入力</option>';
+$('m-select').innerHTML = '<option value="free">自由入力</option>'
+  + Array.from({ length: MAX_STREAK }, (_, i) => `<option value="${i + 1}">${i + 1}連勝</option>`).join('');
+$('m-select').value = '1';
 const syncFree = () => { $('m-free-wrap').hidden = $('m-select').value !== 'free'; };
 $('m-select').onchange = () => { syncFree(); if ($('m-select').value === 'free') $('m-free').focus(); };
 $('manual').onsubmit = (e) => {
@@ -140,10 +140,7 @@ $('manual').onsubmit = (e) => {
   $('m-error').textContent = error;
   if (error) return;
   state.records.push({ id: newId(), n, sec });
-  if (free) $('m-free').value = Math.min(MAX_STREAK, n + 1);
-  else if (n < SELECT_MAX) $('m-select').value = String(n + 1);
-  else { $('m-select').value = 'free'; $('m-free').value = n + 1; }
-  syncFree();
+  $(free ? 'm-free' : 'm-select').value = String(Math.min(MAX_STREAK, n + 1));
   $('m-min').value = '';
   $('m-sec').value = '';
   $('m-min').focus();
