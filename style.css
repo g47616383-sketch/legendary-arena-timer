@@ -67,8 +67,9 @@ input[type=number] { width: 72px; text-align: right; }
 #main { width: 100%; min-height: 72px; font-size: 20px; }
 .small-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
 .small-buttons button { font-size: 14px; padding: 6px 2px; }
-.check { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 4px; }
-.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.check { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; line-height: 1.4; }
+.modes { margin-top: 8px; }
+.check input { flex: none; margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
 
 .fields { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .field { display: inline-flex; align-items: center; gap: 6px; }

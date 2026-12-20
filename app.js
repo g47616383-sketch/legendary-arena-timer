@@ -83,7 +83,7 @@ function renderTimer() {
   $('undo').disabled = t.laps.length === 0;
   $('reset').disabled = !t.running && ms === 0;
   $('lap-name').textContent = `${next}連勝目`;
-  $('auto-pause').checked = state.autoPause;
+  $(state.autoPause ? 'mode-timer' : 'mode-lap').checked = true;
   $('laps-wrap').hidden = t.laps.length === 0;
   $('laps').innerHTML = t.laps.map((l, i) =>
     `<tr><td>${i + 1}連勝</td><td>${clock(l.ms - (t.laps[i - 1]?.ms ?? 0), true)}</td><td>${clock(l.ms, true)}</td></tr>`).reverse().join('');
@@ -127,7 +127,8 @@ $('undo').onclick = () => {
   save(); renderTimer(); renderData();
 };
 $('reset').onclick = () => { state.timer = newTimer(); save(); renderTimer(); };
-$('auto-pause').onchange = (e) => { state.autoPause = e.target.checked; save(); };
+$('mode-timer').onchange = () => { state.autoPause = true; save(); };
+$('mode-lap').onchange = () => { state.autoPause = false; save(); };
 setInterval(() => { if (state.timer.running) tick(); }, 100);
 
 // ---- 手入力 ----

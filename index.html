@@ -20,7 +20,7 @@
   <div class="col">
     <section class="card o1" aria-labelledby="h-timer">
       <h2 id="h-timer">タイマー</h2>
-      <p class="note">敵をタップしたらスタート、報酬画面のOKを押したら記録。</p>
+      <p class="note">「VS [敵名]3」をタップしたらスタート、報酬画面のOKを押したら記録。</p>
       <div class="clock" id="clock" role="timer">0:00.0</div>
       <div class="clock-sub"><span id="lap-name"></span><span id="lap-clock"></span></div>
       <button type="button" id="main" class="primary"></button>
@@ -29,7 +29,10 @@
         <button type="button" id="undo">1つ取り消す</button>
         <button type="button" id="reset">0に戻す</button>
       </div>
-      <label class="check"><input type="checkbox" id="auto-pause">記録したら一時停止する</label>
+      <div class="modes" role="radiogroup" aria-label="記録のしかた">
+        <label class="check"><input type="radio" name="mode" id="mode-timer">一戦毎に一時停止する（タイマーモード）</label>
+        <label class="check"><input type="radio" name="mode" id="mode-lap">連続して止めずに記録する（ラップモード）</label>
+      </div>
       <div class="scroll laps" id="laps-wrap" hidden>
         <table>
           <thead><tr><th scope="col">連勝</th><th scope="col">ラップ</th><th scope="col">合計</th></tr></thead>
@@ -67,7 +70,7 @@
 
   <div class="col">
     <section class="card o2" aria-labelledby="h-result">
-      <h2 id="h-result">一番効率のいいリセット</h2>
+      <h2 id="h-result">最効率の連勝数</h2>
       <div class="metrics" id="metrics" role="group" aria-label="比べるクッキー"></div>
       <div class="fields weights" id="weights" hidden>
         <label class="field"><i class="dot bronze"></i>銅<input type="number" data-w="bronze" inputmode="decimal" min="0" step="any">点</label>
