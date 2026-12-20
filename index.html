@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レジェアド 連勝リセット計算機</title>
+<meta name="description" content="ポケマスのレジェンドアドベンチャーで、何連勝してリセットするのが一番時間効率がいいかを、自分の周回時間から計算します。">
+<meta property="og:title" content="レジェアド 連勝リセット計算機">
+<meta property="og:description" content="何連勝でリセットするのが一番効率がいいかを、自分の周回時間から計算します。">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23d9a520'/%3E%3Cg fill='%237a4b12'%3E%3Ccircle cx='11' cy='11' r='3'/%3E%3Ccircle cx='21' cy='13' r='2.5'/%3E%3Ccircle cx='14' cy='21' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>レジェアド 連勝リセット計算機</h1>
+  <p>何連勝でリセットすると、時間あたりのクッキーが一番多くなるかを計算します。</p>
+</header>
+<main>
+  <div class="col">
+    <section class="card" aria-labelledby="h-timer">
+      <h2 id="h-timer">タイマー</h2>
+      <p class="note">敵をタップしたらスタート、報酬画面のOKを押したら記録。</p>
+      <div class="clock" id="clock" role="timer">0:00.0</div>
+      <div class="clock-sub"><span id="lap-name"></span><span id="lap-clock"></span></div>
+      <div class="big-buttons">
+        <button type="button" id="toggle" class="primary">スタート</button>
+        <button type="button" id="lap">1連勝を記録</button>
+      </div>
+      <div class="small-buttons">
+        <button type="button" id="undo">1つ取り消す</button>
+        <button type="button" id="reset">タイマーを0に戻す</button>
+      </div>
+      <label class="check"><input type="checkbox" id="auto-pause">記録したら一時停止する</label>
+      <div class="scroll" id="laps-wrap" hidden>
+        <table>
+          <thead><tr><th scope="col">連勝</th><th scope="col">ラップ</th><th scope="col">合計</th></tr></thead>
+          <tbody id="laps"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-manual">
+      <h2 id="h-manual">手で入力</h2>
+      <form id="manual" novalidate>
+        <div class="fields">
+          <span class="field"><select id="m-select" aria-label="連勝数"></select></span>
+          <span class="field" id="m-free-wrap" hidden><input id="m-free" type="number" inputmode="numeric" min="1" max="200" step="1" aria-label="連勝数を自由入力">連勝</span>
+          <span class="field"><input id="m-min" type="number" inputmode="decimal" min="0" step="any" aria-label="合計時間の分">分</span>
+          <span class="field"><input id="m-sec" type="number" inputmode="decimal" min="0" step="any" aria-label="合計時間の秒">秒</span>
+          <button type="submit" class="primary">追加</button>
+        </div>
+        <p class="note">時間は1連勝目からの合計。</p>
+        <p class="error" id="m-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="h-records">
+      <div class="card-head"><h2 id="h-records">記録</h2><button type="button" id="clear" class="danger">全部消す</button></div>
+      <p class="note" id="records-empty">まだ記録がありません。</p>
+      <div class="scroll" id="records-wrap" hidden>
+        <table>
+          <thead><tr><th scope="col">連勝</th><th scope="col">合計時間</th><th scope="col"><span class="sr">操作</span></th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+      <p class="note" id="records-note" hidden>同じ連勝数の記録は平均して使います。</p>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" aria-labelledby="h-result">
+      <h2 id="h-result">一番効率のいいリセット</h2>
+      <div class="metrics" id="metrics" role="group" aria-label="比べるクッキー"></div>
+      <div class="fields weights" id="weights" hidden>
+        <label class="field"><i class="dot bronze"></i>銅<input type="number" data-w="bronze" inputmode="decimal" min="0" step="any">点</label>
+        <label class="field"><i class="dot silver"></i>銀<input type="number" data-w="silver" inputmode="decimal" min="0" step="any">点</label>
+        <label class="field"><i class="dot gold"></i>金<input type="number" data-w="gold" inputmode="decimal" min="0" step="any">点</label>
+      </div>
+      <p class="hero" id="hero"></p>
+      <ul class="findings" id="findings"></ul>
+      <label class="field reset-sec">リセットにかかる時間<input type="number" id="reset-sec" inputmode="decimal" min="0" step="any">秒</label>
+    </section>
+
+    <section class="card" id="chart-card" aria-labelledby="h-chart" hidden>
+      <h2 id="h-chart"></h2>
+      <div class="legend">
+        <span><i class="key-line"></i>その連勝数でリセットしたとき</span>
+        <span><i class="key-bar"></i>その1勝だけ</span>
+        <span id="legend-est"><i class="key-est"></i>推定</span>
+      </div>
+      <div class="chart" id="chart" tabindex="0" role="img"></div>
+      <p class="note">棒が線より高いあいだは、続けるほど効率が上がる。棒が線より低くなると、効率は下がる。</p>
+    </section>
+
+    <section class="card" id="table-card" aria-labelledby="h-table" hidden>
+      <h2 id="h-table">連勝数ごとの期待値</h2>
+      <div class="scroll tall">
+        <table class="result">
+          <thead>
+            <tr><th scope="col" rowspan="2">連勝</th><th scope="col" rowspan="2">合計時間</th><th scope="colgroup" colspan="3">1時間あたりの個数</th><th scope="colgroup" colspan="3">1周の個数</th></tr>
+            <tr><th scope="col">銅</th><th scope="col">銀</th><th scope="col">金</th><th scope="col">銅</th><th scope="col">銀</th><th scope="col">金</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="table-note">「推定」は、前後の記録から補った時間。</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-rates">
+      <h2 id="h-rates">1戦あたりの排出確率</h2>
+      <table>
+        <thead><tr><th scope="col">連勝目</th><th scope="col">銅</th><th scope="col">銀</th><th scope="col">金</th></tr></thead>
+        <tbody id="rates"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+<footer>非公式のファンツールです。記録はこのブラウザの中にだけ保存されます。</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
