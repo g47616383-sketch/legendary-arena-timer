@@ -1,5 +1,5 @@
 {
-  "name": "legend-adventure-timer",
+  "name": "legendary-arena-timer",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test \"tests/*.test.js\"" }

@@ -1,6 +1,6 @@
 import { COOKIES, MAX_STREAK, STAGES, bestRow, buildRows, nextWinLimit } from './logic.js';
 
-const KEY = 'legend-adventure-timer';
+const KEY = 'legendary-arena-timer';
 const NAMES = { bronze: '銅', silver: '銀', gold: '金', weighted: '重み付き' };
 const $ = (id) => document.getElementById(id);
 
